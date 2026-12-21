@@ -1,0 +1,302 @@
+
+gen_c.o:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <f_add>:
+   0:	952e                	add	a0,a0,a1
+   2:	8082                	ret
+
+00000004 <f_sub>:
+   4:	8d0d                	sub	a0,a0,a1
+   6:	8082                	ret
+
+00000008 <f_and>:
+   8:	8d6d                	and	a0,a0,a1
+   a:	8082                	ret
+
+0000000c <f_or>:
+   c:	8d4d                	or	a0,a0,a1
+   e:	8082                	ret
+
+00000010 <f_xor>:
+  10:	8d2d                	xor	a0,a0,a1
+  12:	8082                	ret
+
+00000014 <f_sll>:
+  14:	050e                	slli	a0,a0,0x3
+  16:	8082                	ret
+
+00000018 <f_srl>:
+  18:	810d                	srli	a0,a0,0x3
+  1a:	8082                	ret
+
+0000001c <f_sra>:
+  1c:	850d                	srai	a0,a0,0x3
+  1e:	8082                	ret
+
+00000020 <f_andi>:
+  20:	897d                	andi	a0,a0,31
+  22:	8082                	ret
+
+00000024 <f_li>:
+  24:	678d                	lui	a5,0x3
+  26:	03978793          	addi	a5,a5,57 # 3039 <arr+0x2f39>
+  2a:	953e                	add	a0,a0,a5
+  2c:	8082                	ret
+
+0000002e <f_lw>:
+  2e:	5108                	lw	a0,32(a0)
+  30:	8082                	ret
+
+00000032 <f_sw>:
+  32:	d14c                	sw	a1,36(a0)
+  34:	8082                	ret
+
+00000036 <f_lwsp>:
+  36:	4508                	lw	a0,8(a0)
+  38:	8082                	ret
+
+0000003a <f_swsp>:
+  3a:	c54c                	sw	a1,12(a0)
+  3c:	8082                	ret
+
+0000003e <f_eq>:
+  3e:	8d0d                	sub	a0,a0,a1
+  40:	00153513          	seqz	a0,a0
+  44:	8082                	ret
+
+00000046 <f_ne>:
+  46:	8d0d                	sub	a0,a0,a1
+  48:	00a03533          	snez	a0,a0
+  4c:	8082                	ret
+
+0000004e <f_jmp>:
+  4e:	06400793          	li	a5,100
+  52:	00a7d563          	bge	a5,a0,5c <.L19>
+  56:	0505                	addi	a0,a0,1
+
+00000058 <.L20>:
+  58:	0511                	addi	a0,a0,4
+  5a:	8082                	ret
+
+0000005c <.L19>:
+  5c:	0509                	addi	a0,a0,2
+  5e:	03200793          	li	a5,50
+  62:	fea7cbe3          	blt	a5,a0,58 <.L20>
+  66:	8082                	ret
+
+00000068 <f_call>:
+  68:	872e                	mv	a4,a1
+  6a:	87aa                	mv	a5,a0
+  6c:	85b2                	mv	a1,a2
+  6e:	853a                	mv	a0,a4
+  70:	8782                	jr	a5
+
+00000072 <f_ret>:
+  72:	0505                	addi	a0,a0,1
+  74:	8082                	ret
+
+00000076 <f_frames>:
+  76:	952e                	add	a0,a0,a1
+  78:	9532                	add	a0,a0,a2
+  7a:	9536                	add	a0,a0,a3
+  7c:	953a                	add	a0,a0,a4
+  7e:	953e                	add	a0,a0,a5
+  80:	9542                	add	a0,a0,a6
+  82:	9546                	add	a0,a0,a7
+  84:	02450513          	addi	a0,a0,36
+  88:	8082                	ret
+
+0000008a <f_mul>:
+  8a:	02b50533          	mul	a0,a0,a1
+  8e:	8082                	ret
+
+00000090 <f_div>:
+  90:	02b54533          	div	a0,a0,a1
+  94:	8082                	ret
+
+00000096 <f_rem>:
+  96:	02b56533          	rem	a0,a0,a1
+  9a:	8082                	ret
+
+0000009c <f_divu>:
+  9c:	02b55533          	divu	a0,a0,a1
+  a0:	8082                	ret
+
+000000a2 <amo_test>:
+  a2:	00b527af          	amoadd.w	a5,a1,(a0)
+  a6:	20b527af          	amoxor.w	a5,a1,(a0)
+  aa:	08b527af          	amoswap.w	a5,a1,(a0)
+  ae:	60b527af          	amoand.w	a5,a1,(a0)
+  b2:	40b527af          	amoor.w	a5,a1,(a0)
+  b6:	80b527af          	amomin.w	a5,a1,(a0)
+  ba:	c0b527af          	amominu.w	a5,a1,(a0)
+  be:	a0b527af          	amomax.w	a5,a1,(a0)
+  c2:	e0b527af          	amomaxu.w	a5,a1,(a0)
+  c6:	100527af          	lr.w	a5,(a0)
+  ca:	18b5252f          	sc.w	a0,a1,(a0)
+  ce:	8082                	ret
+
+Disassembly of section .text.startup:
+
+00000000 <main>:
+   0:	1141                	addi	sp,sp,-16
+   2:	4589                	li	a1,2
+   4:	4505                	li	a0,1
+   6:	c606                	sw	ra,12(sp)
+   8:	c422                	sw	s0,8(sp)
+   a:	c226                	sw	s1,4(sp)
+   c:	00000097          	auipc	ra,0x0
+  10:	000080e7          	jalr	ra # c <main+0xc>
+  14:	00000417          	auipc	s0,0x0
+  18:	00040413          	mv	s0,s0
+  1c:	87aa                	mv	a5,a0
+  1e:	4591                	li	a1,4
+  20:	450d                	li	a0,3
+  22:	c01c                	sw	a5,0(s0)
+  24:	00000097          	auipc	ra,0x0
+  28:	000080e7          	jalr	ra # 24 <main+0x24>
+  2c:	87aa                	mv	a5,a0
+  2e:	4599                	li	a1,6
+  30:	4515                	li	a0,5
+  32:	c05c                	sw	a5,4(s0)
+  34:	00000097          	auipc	ra,0x0
+  38:	000080e7          	jalr	ra # 34 <main+0x34>
+  3c:	87aa                	mv	a5,a0
+  3e:	4589                	li	a1,2
+  40:	4505                	li	a0,1
+  42:	c41c                	sw	a5,8(s0)
+  44:	00000097          	auipc	ra,0x0
+  48:	000080e7          	jalr	ra # 44 <main+0x44>
+  4c:	4591                	li	a1,4
+  4e:	87aa                	mv	a5,a0
+  50:	450d                	li	a0,3
+  52:	c45c                	sw	a5,12(s0)
+  54:	00000097          	auipc	ra,0x0
+  58:	000080e7          	jalr	ra # 54 <main+0x54>
+  5c:	87aa                	mv	a5,a0
+  5e:	4515                	li	a0,5
+  60:	c81c                	sw	a5,16(s0)
+  62:	00000097          	auipc	ra,0x0
+  66:	000080e7          	jalr	ra # 62 <main+0x62>
+  6a:	87aa                	mv	a5,a0
+  6c:	4519                	li	a0,6
+  6e:	c85c                	sw	a5,20(s0)
+  70:	00000097          	auipc	ra,0x0
+  74:	000080e7          	jalr	ra # 70 <main+0x70>
+  78:	87aa                	mv	a5,a0
+  7a:	451d                	li	a0,7
+  7c:	cc1c                	sw	a5,24(s0)
+  7e:	00000097          	auipc	ra,0x0
+  82:	000080e7          	jalr	ra # 7e <main+0x7e>
+  86:	87aa                	mv	a5,a0
+  88:	4521                	li	a0,8
+  8a:	cc5c                	sw	a5,28(s0)
+  8c:	00000097          	auipc	ra,0x0
+  90:	000080e7          	jalr	ra # 8c <main+0x8c>
+  94:	87aa                	mv	a5,a0
+  96:	4525                	li	a0,9
+  98:	00000497          	auipc	s1,0x0
+  9c:	00048493          	mv	s1,s1
+  a0:	d01c                	sw	a5,32(s0)
+  a2:	00000097          	auipc	ra,0x0
+  a6:	000080e7          	jalr	ra # a2 <main+0xa2>
+  aa:	87aa                	mv	a5,a0
+  ac:	8526                	mv	a0,s1
+  ae:	d05c                	sw	a5,36(s0)
+  b0:	00000097          	auipc	ra,0x0
+  b4:	000080e7          	jalr	ra # b0 <main+0xb0>
+  b8:	87aa                	mv	a5,a0
+  ba:	02a00593          	li	a1,42
+  be:	8526                	mv	a0,s1
+  c0:	d41c                	sw	a5,40(s0)
+  c2:	00000097          	auipc	ra,0x0
+  c6:	000080e7          	jalr	ra # c2 <main+0xc2>
+  ca:	8526                	mv	a0,s1
+  cc:	00000097          	auipc	ra,0x0
+  d0:	000080e7          	jalr	ra # cc <main+0xcc>
+  d4:	87aa                	mv	a5,a0
+  d6:	459d                	li	a1,7
+  d8:	8526                	mv	a0,s1
+  da:	d45c                	sw	a5,44(s0)
+  dc:	00000097          	auipc	ra,0x0
+  e0:	000080e7          	jalr	ra # dc <main+0xdc>
+  e4:	4585                	li	a1,1
+  e6:	4505                	li	a0,1
+  e8:	00000097          	auipc	ra,0x0
+  ec:	000080e7          	jalr	ra # e8 <main+0xe8>
+  f0:	87aa                	mv	a5,a0
+  f2:	4589                	li	a1,2
+  f4:	4505                	li	a0,1
+  f6:	d81c                	sw	a5,48(s0)
+  f8:	00000097          	auipc	ra,0x0
+  fc:	000080e7          	jalr	ra # f8 <main+0xf8>
+ 100:	87aa                	mv	a5,a0
+ 102:	0c800513          	li	a0,200
+ 106:	d85c                	sw	a5,52(s0)
+ 108:	00000097          	auipc	ra,0x0
+ 10c:	000080e7          	jalr	ra # 108 <main+0x108>
+ 110:	87aa                	mv	a5,a0
+ 112:	4619                	li	a2,6
+ 114:	4595                	li	a1,5
+ 116:	00000517          	auipc	a0,0x0
+ 11a:	00050513          	mv	a0,a0
+ 11e:	dc1c                	sw	a5,56(s0)
+ 120:	00000097          	auipc	ra,0x0
+ 124:	000080e7          	jalr	ra # 120 <main+0x120>
+ 128:	87aa                	mv	a5,a0
+ 12a:	450d                	li	a0,3
+ 12c:	dc5c                	sw	a5,60(s0)
+ 12e:	00000097          	auipc	ra,0x0
+ 132:	000080e7          	jalr	ra # 12e <main+0x12e>
+ 136:	832a                	mv	t1,a0
+ 138:	48a1                	li	a7,8
+ 13a:	481d                	li	a6,7
+ 13c:	4715                	li	a4,5
+ 13e:	4691                	li	a3,4
+ 140:	460d                	li	a2,3
+ 142:	4799                	li	a5,6
+ 144:	4589                	li	a1,2
+ 146:	4505                	li	a0,1
+ 148:	04642023          	sw	t1,64(s0) # 54 <main+0x54>
+ 14c:	00000097          	auipc	ra,0x0
+ 150:	000080e7          	jalr	ra # 14c <main+0x14c>
+ 154:	87aa                	mv	a5,a0
+ 156:	4595                	li	a1,5
+ 158:	450d                	li	a0,3
+ 15a:	c07c                	sw	a5,68(s0)
+ 15c:	00000097          	auipc	ra,0x0
+ 160:	000080e7          	jalr	ra # 15c <main+0x15c>
+ 164:	87aa                	mv	a5,a0
+ 166:	458d                	li	a1,3
+ 168:	4551                	li	a0,20
+ 16a:	c43c                	sw	a5,72(s0)
+ 16c:	00000097          	auipc	ra,0x0
+ 170:	000080e7          	jalr	ra # 16c <main+0x16c>
+ 174:	87aa                	mv	a5,a0
+ 176:	458d                	li	a1,3
+ 178:	4551                	li	a0,20
+ 17a:	c47c                	sw	a5,76(s0)
+ 17c:	00000097          	auipc	ra,0x0
+ 180:	000080e7          	jalr	ra # 17c <main+0x17c>
+ 184:	87aa                	mv	a5,a0
+ 186:	458d                	li	a1,3
+ 188:	4551                	li	a0,20
+ 18a:	c83c                	sw	a5,80(s0)
+ 18c:	00000097          	auipc	ra,0x0
+ 190:	000080e7          	jalr	ra # 18c <main+0x18c>
+ 194:	87aa                	mv	a5,a0
+ 196:	06300593          	li	a1,99
+ 19a:	8526                	mv	a0,s1
+ 19c:	c87c                	sw	a5,84(s0)
+ 19e:	00000097          	auipc	ra,0x0
+ 1a2:	000080e7          	jalr	ra # 19e <main+0x19e>
+ 1a6:	cc28                	sw	a0,88(s0)
+ 1a8:	40b2                	lw	ra,12(sp)
+ 1aa:	4422                	lw	s0,8(sp)
+ 1ac:	4492                	lw	s1,4(sp)
+ 1ae:	4501                	li	a0,0
+ 1b0:	0141                	addi	sp,sp,16
+ 1b2:	8082                	ret

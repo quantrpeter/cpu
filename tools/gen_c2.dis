@@ -1,0 +1,170 @@
+
+gen_c2.o:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <callee>:
+   0:	0506                	slli	a0,a0,0x1
+   2:	8082                	ret
+
+00000004 <f_stack>:
+   4:	00150793          	addi	a5,a0,1
+   8:	00250713          	addi	a4,a0,2
+   c:	97aa                	add	a5,a5,a0
+   e:	97ba                	add	a5,a5,a4
+  10:	050d                	addi	a0,a0,3
+  12:	953e                	add	a0,a0,a5
+  14:	00000797          	auipc	a5,0x0
+  18:	00a7a023          	sw	a0,0(a5) # 14 <f_stack+0x10>
+  1c:	8082                	ret
+
+0000001e <f_lwsp>:
+  1e:	00000797          	auipc	a5,0x0
+  22:	0007a023          	sw	zero,0(a5) # 1e <f_lwsp>
+  26:	4501                	li	a0,0
+  28:	8082                	ret
+
+0000002a <f_lui>:
+  2a:	6549                	lui	a0,0x12
+  2c:	34550513          	addi	a0,a0,837 # 12345 <f_nop+0x1228f>
+  30:	00000797          	auipc	a5,0x0
+  34:	00a7a023          	sw	a0,0(a5) # 30 <f_lui+0x6>
+  38:	8082                	ret
+
+0000003a <f_sp>:
+  3a:	00000717          	auipc	a4,0x0
+  3e:	00a72023          	sw	a0,0(a4) # 3a <f_sp>
+  42:	8082                	ret
+
+00000044 <f_j>:
+  44:	00652793          	slti	a5,a0,6
+  48:	97aa                	add	a5,a5,a0
+  4a:	00178513          	addi	a0,a5,1
+  4e:	00000797          	auipc	a5,0x0
+  52:	00a7a023          	sw	a0,0(a5) # 4e <f_j+0xa>
+  56:	8082                	ret
+
+00000058 <f_jal>:
+  58:	00000317          	auipc	t1,0x0
+  5c:	00030067          	jr	t1 # 58 <f_jal>
+
+00000060 <f_ind>:
+  60:	87aa                	mv	a5,a0
+  62:	852e                	mv	a0,a1
+  64:	8782                	jr	a5
+
+00000066 <f_bz>:
+  66:	00a03533          	snez	a0,a0
+  6a:	0505                	addi	a0,a0,1
+  6c:	00000797          	auipc	a5,0x0
+  70:	00a7a023          	sw	a0,0(a5) # 6c <f_bz+0x6>
+  74:	8082                	ret
+
+00000076 <f_arith>:
+  76:	00b57733          	and	a4,a0,a1
+  7a:	00151793          	slli	a5,a0,0x1
+  7e:	97ba                	add	a5,a5,a4
+  80:	00b56733          	or	a4,a0,a1
+  84:	97ba                	add	a5,a5,a4
+  86:	00b54733          	xor	a4,a0,a1
+  8a:	97ba                	add	a5,a5,a4
+  8c:	00000717          	auipc	a4,0x0
+  90:	00f72023          	sw	a5,0(a4) # 8c <f_arith+0x16>
+  94:	952e                	add	a0,a0,a1
+  96:	8082                	ret
+
+00000098 <f_shift>:
+  98:	87aa                	mv	a5,a0
+  9a:	0027d713          	srli	a4,a5,0x2
+  9e:	050a                	slli	a0,a0,0x2
+  a0:	4027d693          	srai	a3,a5,0x2
+  a4:	972a                	add	a4,a4,a0
+  a6:	9736                	add	a4,a4,a3
+  a8:	8b9d                	andi	a5,a5,7
+  aa:	97ba                	add	a5,a5,a4
+  ac:	00000717          	auipc	a4,0x0
+  b0:	00f72023          	sw	a5,0(a4) # ac <f_shift+0x14>
+  b4:	8082                	ret
+
+000000b6 <f_nop>:
+  b6:	0001                	nop
+  b8:	4785                	li	a5,1
+  ba:	00000717          	auipc	a4,0x0
+  be:	00f72023          	sw	a5,0(a4) # ba <f_nop+0x4>
+  c2:	4505                	li	a0,1
+  c4:	8082                	ret
+
+Disassembly of section .text.startup:
+
+00000000 <main>:
+   0:	1141                	addi	sp,sp,-16
+   2:	450d                	li	a0,3
+   4:	c606                	sw	ra,12(sp)
+   6:	00000097          	auipc	ra,0x0
+   a:	000080e7          	jalr	ra # 6 <main+0x6>
+   e:	87aa                	mv	a5,a0
+  10:	4511                	li	a0,4
+  12:	00000717          	auipc	a4,0x0
+  16:	00f72023          	sw	a5,0(a4) # 12 <main+0x12>
+  1a:	00000097          	auipc	ra,0x0
+  1e:	000080e7          	jalr	ra # 1a <main+0x1a>
+  22:	00000797          	auipc	a5,0x0
+  26:	00a7a023          	sw	a0,0(a5) # 22 <main+0x22>
+  2a:	00000097          	auipc	ra,0x0
+  2e:	000080e7          	jalr	ra # 2a <main+0x2a>
+  32:	87aa                	mv	a5,a0
+  34:	4515                	li	a0,5
+  36:	00000717          	auipc	a4,0x0
+  3a:	00f72023          	sw	a5,0(a4) # 36 <main+0x36>
+  3e:	00000097          	auipc	ra,0x0
+  42:	000080e7          	jalr	ra # 3e <main+0x3e>
+  46:	87aa                	mv	a5,a0
+  48:	4519                	li	a0,6
+  4a:	00000717          	auipc	a4,0x0
+  4e:	00f72023          	sw	a5,0(a4) # 4a <main+0x4a>
+  52:	00000097          	auipc	ra,0x0
+  56:	000080e7          	jalr	ra # 52 <main+0x52>
+  5a:	87aa                	mv	a5,a0
+  5c:	451d                	li	a0,7
+  5e:	00000717          	auipc	a4,0x0
+  62:	00f72023          	sw	a5,0(a4) # 5e <main+0x5e>
+  66:	00000097          	auipc	ra,0x0
+  6a:	000080e7          	jalr	ra # 66 <main+0x66>
+  6e:	87aa                	mv	a5,a0
+  70:	45a1                	li	a1,8
+  72:	00000517          	auipc	a0,0x0
+  76:	00050513          	mv	a0,a0
+  7a:	00000717          	auipc	a4,0x0
+  7e:	00f72023          	sw	a5,0(a4) # 7a <main+0x7a>
+  82:	00000097          	auipc	ra,0x0
+  86:	000080e7          	jalr	ra # 82 <main+0x82>
+  8a:	87aa                	mv	a5,a0
+  8c:	4525                	li	a0,9
+  8e:	00000717          	auipc	a4,0x0
+  92:	00f72023          	sw	a5,0(a4) # 8e <main+0x8e>
+  96:	00000097          	auipc	ra,0x0
+  9a:	000080e7          	jalr	ra # 96 <main+0x96>
+  9e:	87aa                	mv	a5,a0
+  a0:	45ad                	li	a1,11
+  a2:	4529                	li	a0,10
+  a4:	00000717          	auipc	a4,0x0
+  a8:	00f72023          	sw	a5,0(a4) # a4 <main+0xa4>
+  ac:	00000097          	auipc	ra,0x0
+  b0:	000080e7          	jalr	ra # ac <main+0xac>
+  b4:	87aa                	mv	a5,a0
+  b6:	4531                	li	a0,12
+  b8:	00000717          	auipc	a4,0x0
+  bc:	00f72023          	sw	a5,0(a4) # b8 <main+0xb8>
+  c0:	00000097          	auipc	ra,0x0
+  c4:	000080e7          	jalr	ra # c0 <main+0xc0>
+  c8:	00000797          	auipc	a5,0x0
+  cc:	00a7a023          	sw	a0,0(a5) # c8 <main+0xc8>
+  d0:	00000097          	auipc	ra,0x0
+  d4:	000080e7          	jalr	ra # d0 <main+0xd0>
+  d8:	40b2                	lw	ra,12(sp)
+  da:	00000797          	auipc	a5,0x0
+  de:	00a7a023          	sw	a0,0(a5) # da <main+0xda>
+  e2:	4501                	li	a0,0
+  e4:	0141                	addi	sp,sp,16
+  e6:	8082                	ret

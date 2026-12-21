@@ -1,0 +1,268 @@
+/* Minimal nommu init for RISC-V 32 -- static PIE, no libc.
+ *
+ * For the MySoft RV32IMA soft-core SoC (own Verilog RTL): nommu Linux in
+ * M-mode, 32 MiB RAM @ 0x80000000, 16550 UART @ 0x10000000, single hart.
+ *
+ * Build (rv32ima -- NO 'c', our CPU has no compressed extension):
+ *   riscv32-linux-musl-gcc -nostdlib -nostartfiles -fpie -mcmodel=medany \
+ *       -fno-plt -static -Wl,-pie -Wl,--no-dynamic-linker \
+ *       -Os -fno-stack-protector -fno-builtin \
+ *       -march=rv32ima -mabi=ilp32 -o init init.c -e _start
+ *
+ * The kernel runs this in U-mode (MPP=U via mret); `ecall` is cause 8 ->
+ * syscall.  MMIO is unrestricted (the CPU implements no PMP), so we can poke
+ * the 16550 and the simulator control register directly.
+ *
+ * struct utsname MUST have 6 fields (incl. domainname): the kernel's uname()
+ * writes all 6; a 5-field struct corrupts the stack.
+ */
+
+static inline __attribute__((always_inline)) long
+my_syscall(long n, long a0, long a1, long a2) {
+    register long _a7 __asm__("a7") = n;
+    register long _a0 __asm__("a0") = a0;
+    register long _a1 __asm__("a1") = a1;
+    register long _a2 __asm__("a2") = a2;
+    __asm__ volatile(
+        "ecall"
+        : "+r"(_a0)
+        : "r"(_a1), "r"(_a2), "r"(_a7)
+        : "memory", "t0", "t1", "t2", "t3", "t4", "t5", "t6"
+    );
+    return _a0;
+}
+
+/* syscall numbers (RISC-V uses the asm-generic table) */
+#define __NR_exit       93
+#define __NR_read       63
+#define __NR_write      64
+#define __NR_uname      160
+#define __NR_sysinfo    179
+
+struct utsname {
+    char sysname[65];
+    char nodename[65];
+    char release[65];
+    char version[65];
+    char machine[65];
+    char domainname[65]; /* MUST include -- kernel writes all 6 fields */
+};
+
+struct sysinfo {
+    long uptime;
+    unsigned long loads[3];
+    unsigned long totalram;
+    unsigned long freeram;
+    unsigned long sharedram;
+    unsigned long bufferram;
+    unsigned long totalswap;
+    unsigned long freeswap;
+    unsigned short procs;
+    unsigned short pad;
+    unsigned long totalhigh;
+    unsigned long freehigh;
+    unsigned int mem_unit;
+    char _f[8]; /* padding */
+};
+
+static int my_strlen(const char *s) { int n = 0; while (s[n]) n++; return n; }
+static void my_puts(const char *s) { my_syscall(__NR_write, 1, (long)s, my_strlen(s)); }
+
+static void my_putnum(unsigned long v) {
+    char buf[12];
+    int i = 11;
+    buf[i] = 0;
+    if (v == 0) { my_puts("0"); return; }
+    do { buf[--i] = '0' + (v % 10); v /= 10; } while (v);
+    my_puts(buf + i);
+}
+
+static int my_strcmp(const char *a, const char *b) {
+    while (*a && *a == *b) { a++; b++; }
+    return *a - *b;
+}
+
+static void chomp(char *s) {
+    int n = my_strlen(s);
+    while (n > 0 && (s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0;
+}
+
+static void cmd_uname(void) {
+    struct utsname u;
+    if (my_syscall(__NR_uname, (long)&u, 0, 0) == 0) {
+        my_puts(u.sysname); my_puts(" ");
+        my_puts(u.nodename); my_puts(" ");
+        my_puts(u.release); my_puts(" ");
+        my_puts(u.version); my_puts(" ");
+        my_puts(u.machine); my_puts("\n");
+    }
+}
+
+static void cmd_info(void) {
+    struct sysinfo si;
+    if (my_syscall(__NR_sysinfo, (long)&si, 0, 0) == 0) {
+        unsigned long unit = si.mem_unit ? si.mem_unit : 1;
+        my_puts("Uptime:    "); my_putnum(si.uptime); my_puts(" s\n");
+        my_puts("Total RAM: "); my_putnum((si.totalram * unit) >> 10); my_puts(" KB\n");
+        my_puts("Free RAM:  "); my_putnum((si.freeram * unit) >> 10); my_puts(" KB\n");
+        my_puts("Processes: "); my_putnum(si.procs); my_puts("\n");
+    }
+}
+
+static void my_puthex(unsigned long v) {
+    char buf[12];
+    int i;
+    buf[0] = '0'; buf[1] = 'x';
+    for (i = 0; i < 8; i++)
+        buf[2+i] = "0123456789abcdef"[(v >> (28 - i*4)) & 0xf];
+    buf[10] = 0;
+    my_puts(buf);
+}
+
+/* Exercise the A extension (LR/SC/AMO) from userspace -- proves the CPU's
+ * atomic datapath works end-to-end under Linux. */
+static void cmd_amo(void) {
+    volatile int val __attribute__((aligned(4)));
+    int result, tmp;
+    int pass = 0, fail = 0;
+
+    my_puts("=== AMO test (A ext) ===\n");
+
+    val = 100;
+    __asm__ volatile("amoadd.w %0, %1, (%2)"
+        : "=r"(result) : "r"(50), "r"(&val) : "memory");
+    my_puts("amoadd.w: old="); my_puthex(result);
+    my_puts(" new="); my_puthex(val); my_puts("\n");
+    if (result == 100 && val == 150) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    val = 0xDEAD;
+    __asm__ volatile("amoswap.w %0, %1, (%2)"
+        : "=r"(result) : "r"(0xBEEF), "r"(&val) : "memory");
+    my_puts("amoswap.w: old="); my_puthex(result);
+    my_puts(" new="); my_puthex(val); my_puts("\n");
+    if (result == 0xDEAD && val == 0xBEEF) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    val = 0xF0;
+    __asm__ volatile("amoor.w %0, %1, (%2)"
+        : "=r"(result) : "r"(0x0F), "r"(&val) : "memory");
+    my_puts("amoor.w: old="); my_puthex(result);
+    my_puts(" new="); my_puthex(val); my_puts("\n");
+    if (result == 0xF0 && val == 0xFF) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    val = 0xFF;
+    __asm__ volatile("amoand.w %0, %1, (%2)"
+        : "=r"(result) : "r"(0x0F), "r"(&val) : "memory");
+    my_puts("amoand.w: old="); my_puthex(result);
+    my_puts(" new="); my_puthex(val); my_puts("\n");
+    if (result == 0xFF && val == 0x0F) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    my_puts("\n=== LR/SC tests ===\n");
+
+    val = 42;
+    __asm__ volatile(
+        "lr.w %0, (%2)\n"
+        "sc.w %1, %3, (%2)\n"
+        : "=&r"(result), "=&r"(tmp)
+        : "r"(&val), "r"(99)
+        : "memory");
+    my_puts("basic lr/sc: lr="); my_puthex(result);
+    my_puts(" sc="); my_puthex(tmp);
+    my_puts(" mem="); my_puthex(val); my_puts(" (expect 0x2a/0x0/0x63)\n");
+    if (result == 42 && tmp == 0 && val == 99) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    /* intervening store must break the reservation -> sc fails (rd != 0) */
+    val = 42;
+    __asm__ volatile(
+        "lr.w %0, (%2)\n"
+        "sw   %3, 0(%2)\n"
+        "sc.w %1, %4, (%2)\n"
+        : "=&r"(result), "=&r"(tmp)
+        : "r"(&val), "r"(55), "r"(99)
+        : "memory");
+    my_puts("broken resv: lr="); my_puthex(result);
+    my_puts(" sc="); my_puthex(tmp);
+    my_puts(" mem="); my_puthex(val); my_puts(" (expect sc!=0, mem=0x37)\n");
+    if (result == 42 && tmp != 0 && val == 55) { my_puts("  [PASS]\n"); pass++; }
+    else { my_puts("  [FAIL]\n"); fail++; }
+
+    my_puts("\nResult: ");
+    my_putnum(pass); my_puts("/"); my_putnum(pass + fail);
+    my_puts(pass + fail == pass ? " ALL PASSED\n" : " SOME FAILED\n");
+}
+
+static void cmd_help(void) {
+    my_puts("Commands:\n");
+    my_puts("  uname  - kernel info\n");
+    my_puts("  info   - memory & uptime\n");
+    my_puts("  amo    - test AMO/LR/SC instructions\n");
+    my_puts("  help   - this message\n");
+    my_puts("  exit   - halt system\n");
+}
+
+/* ------------------------------------------------------------------------
+ * Direct 16550 access from userspace (no PMP on this CPU, so U-mode can do
+ * MMIO).  Bypasses the kernel tty path -- used for a tiny "we started" proof
+ * and for the (guaranteed-flushed) halt message before poking SIMCTL.
+ *
+ *   LSR @ 0x10000005:  bit5 THRE (hold reg empty), bit6 TEMT (tx empty)
+ *   THR @ 0x10000000
+ * ---------------------------------------------------------------------- */
+#define UART_LSR (*(volatile unsigned char *)0x10000005)
+#define UART_THR (*(volatile unsigned char *)0x10000000)
+#define SIMCTL   (*(volatile unsigned int *)0x40000000)
+
+static inline void __attribute__((always_inline)) diag_putc(char c)
+{
+    while (!(UART_LSR & (1u << 5)))   /* wait THRE */
+        ;
+    UART_THR = (unsigned char)c;
+}
+
+static void diag_puts(const char *s) { while (*s) diag_putc(*s++); }
+
+static void diag_flush(void) { while (!(UART_LSR & (1u << 6))) ; }  /* wait TEMT */
+
+void _start(void) __attribute__((section(".text.init")));
+void _start(void) {
+    char buf[128];
+    int n;
+
+    diag_putc('!');   /* direct-UART proof we reached userspace */
+
+    my_puts("\n");
+    my_puts("========================================\n");
+    my_puts(" MySoft RV32IMA nommu Linux -- shell    \n");
+    my_puts("========================================\n");
+    cmd_uname();
+    cmd_info();
+    my_puts("\nType 'help' for commands.\n\n");
+
+    for (;;) {
+        my_puts("mysoft# ");
+        n = my_syscall(__NR_read, 0, (long)buf, 127);
+        if (n <= 0) break;
+        buf[n] = 0;
+        chomp(buf);
+        if (buf[0] == 0) continue;
+
+        if (my_strcmp(buf, "uname") == 0) cmd_uname();
+        else if (my_strcmp(buf, "info") == 0) cmd_info();
+        else if (my_strcmp(buf, "amo") == 0) cmd_amo();
+        else if (my_strcmp(buf, "help") == 0) cmd_help();
+        else if (my_strcmp(buf, "exit") == 0) break;
+        else { my_puts("unknown: "); my_puts(buf); my_puts("\n"); }
+    }
+
+    /* Halt: flush a direct-UART message, then poke SIMCTL so the Verilator
+     * testbench exits cleanly (code 0) instead of the kernel panicking on
+     * "init died". */
+    diag_puts("\nHalting.\n");
+    diag_flush();
+    SIMCTL = 0x55555555;
+    for (;;) ;
+}

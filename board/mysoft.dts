@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Device tree for the MySoft RV32IMA soft-core SoC (own Verilog RTL).
+//
+// nommu Linux in M-mode (no S-mode, no OpenSBI).  Memory map mirrors QEMU
+// `virt` so the standard 8250 / SiFive-PLIC / CLINT drivers work unchanged:
+//
+//   0x02000000  CLINT   (msip @+0x0, mtimecmp @+0x4000, mtime @+0xBFF8)
+//   0x0C000000  PLIC    (SiFive layout, 32 sources, 1 M-mode context)
+//   0x10000000  UART    (16550, byte-spaced regs, IRQ source 10)
+//   0x40000000  SIMCTL  (sim-only: write 0x55555555 -> exit; not in DT)
+//   0x80000000  RAM     (32 MiB; kernel @ base, DTB @ 0x81F00000)
+//
+// CPU: RV32IMA (I + M + A).  No C, no F/D, no MMU, no PMP.  Single hart.
+
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	compatible = "mysoft,rv32ima-soc";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200 earlycon=uart8250,mmio,0x10000000";
+		stdout-path = "serial0:115200n8";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		timebase-frequency = <62500>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "riscv";
+			reg = <0>;
+			status = "okay";
+			riscv,isa = "rv32ima";
+			mmu-type = "riscv,none";
+
+			cpu0_intc: interrupt-controller {
+				#interrupt-cells = <1>;
+				interrupt-controller;
+				compatible = "riscv,cpu-intc";
+			};
+		};
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x80000000 0x2000000>;	// 32 MiB
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		compatible = "simple-bus";
+		ranges;
+
+		clint@2000000 {
+			compatible = "riscv,clint0";
+			interrupts-extended = <&cpu0_intc 3 &cpu0_intc 7>;
+			reg = <0x2000000 0xc0000>;
+		};
+
+		plic: plic@c000000 {
+			compatible = "sifive,plic-1.0.0";
+			interrupt-controller;
+			#interrupt-cells = <1>;
+			#address-cells = <0>;
+			riscv,ndev = <32>;
+			interrupts-extended = <&cpu0_intc 11>;
+			reg = <0x0c000000 0x400000>;
+		};
+
+		uart0: serial@10000000 {
+			compatible = "ns16550a";
+			reg = <0x10000000 0x100>;
+			clock-frequency = <24000000>;
+			interrupt-parent = <&plic>;
+			interrupts = <10>;
+			reg-shift = <0>;
+			reg-io-width = <1>;
+			fifo-size = <16>;
+		};
+	};
+};

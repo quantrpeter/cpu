@@ -1,0 +1,69 @@
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+RAM              0x0000000080000000 0x0000000002000000 xrw
+*default*        0x0000000000000000 0xffffffffffffffff
+
+Linker script and memory map
+
+LOAD /tmp/cckdGHhG.o
+LOAD /tmp/ccdcnIBP.o
+                0x0000000080000000                . = 0x80000000
+
+.text           0x0000000080000000     0x5ff4
+ *(.text.init)
+ .text.init     0x0000000080000000      0x11c /tmp/ccdcnIBP.o
+                0x0000000080000000                _start
+                0x000000008000001c                trap_handler
+ *(.text*)
+ .text          0x000000008000011c     0x5ed8 /tmp/cckdGHhG.o
+                0x000000008000011c                trap_dispatch
+                0x000000008000024c                u_code_fn
+                0x000000008000025c                run_tests
+                0x0000000080001a74                u_resume_label
+ .text          0x0000000080005ff4        0x0 /tmp/ccdcnIBP.o
+
+.rodata         0x0000000080005ff4      0x649
+ *(.rodata*)
+ .rodata.str1.4
+                0x0000000080005ff4      0x649 /tmp/cckdGHhG.o
+ *(.srodata*)
+
+.data           0x000000008000663d        0x0
+ *(.data*)
+ .data          0x000000008000663d        0x0 /tmp/cckdGHhG.o
+ .data          0x000000008000663d        0x0 /tmp/ccdcnIBP.o
+ *(.sdata*)
+
+.bss            0x0000000080006640       0x34
+ *(.bss*)
+ .bss           0x0000000080006640        0x0 /tmp/cckdGHhG.o
+ .bss           0x0000000080006640        0x0 /tmp/ccdcnIBP.o
+ *(.sbss*)
+ .sbss          0x0000000080006640       0x34 /tmp/cckdGHhG.o
+                0x0000000080006640                m_resume_addr
+                0x0000000080006644                irq_cause
+                0x0000000080006648                irq_count
+                0x000000008000664c                u_ecall_cause
+                0x0000000080006650                u_ecall_count
+                0x0000000080006654                umean_csr_trap
+                0x0000000080006658                ill_mtval
+                0x000000008000665c                ill_count
+                0x0000000080006660                ebreak_count
+                0x0000000080006664                ecall_epc
+                0x0000000080006668                ecall_cause
+                0x000000008000666c                ecall_count
+ *(COMMON)
+                0x0000000080006680                . = ALIGN (0x10)
+                0x0000000081000000                _stack_top = 0x81000000
+OUTPUT(test/cpu_test.elf elf32-littleriscv)
+
+.comment        0x0000000000000000       0x1b
+ .comment       0x0000000000000000       0x1b /tmp/cckdGHhG.o
+                                         0x1c (size before relaxing)
+
+.note.GNU-stack
+                0x0000000000000000        0x0
+ .note.GNU-stack
+                0x0000000000000000        0x0 /tmp/cckdGHhG.o
