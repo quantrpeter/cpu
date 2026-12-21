@@ -59,7 +59,7 @@ GEN_CPIO    := sw/initramfs/gen_init_cpio
 sw/initramfs/init: $(INIT_SRC)
 	$(CROSS)gcc -nostdlib -nostartfiles -fpie -mcmodel=medany \
 	    -fno-plt -static -Wl,-pie -Wl,--no-dynamic-linker \
-	    -Os -fno-stack-protector -fno-builtin \
+	    -Os -fno-stack-protector -fno-builtin -Wall \
 	    -march=rv32ima -mabi=ilp32 \
 	    -o $@ $< -e _start
 	$(CROSS)strip $@
@@ -67,12 +67,27 @@ sw/initramfs/init: $(INIT_SRC)
 $(GEN_CPIO): $(LINUX_DIR)/usr/gen_init_cpio.c
 	gcc -o $@ $<
 
+# Demo filesystem tree packed into the initramfs (gives ls/cat/grep/find
+# something to work on).  No spaces in names -- the filelist below is
+# line-based.  `find` walks pre-order, so parent dirs precede children.
+ROOTFS_DIR  := sw/initramfs/rootfs
+ROOTFS_SRCS := $(shell find $(ROOTFS_DIR) -type f 2>/dev/null)
+
 # Uncompressed newc cpio (kernel unpacks raw cpio directly -- no decompressor).
-$(INITRAMFS): sw/initramfs/init $(GEN_CPIO)
+$(INITRAMFS): sw/initramfs/init $(GEN_CPIO) $(ROOTFS_SRCS)
 	@mkdir -p build
-	printf 'dir /dev 0755 0 0\n'                >  build/filelist.txt
-	printf 'nod /dev/console 0600 0 0 c 5 1\n' >> build/filelist.txt
-	printf 'file /init sw/initramfs/init 0755 0 0\n' >> build/filelist.txt
+	@{ printf 'dir /dev 0755 0 0\n'; \
+	   printf 'nod /dev/console 0600 0 0 c 5 1\n'; \
+	   printf 'dir /proc 0555 0 0\n'; \
+	   printf 'dir /tmp 0755 0 0\n'; \
+	   printf 'file /init sw/initramfs/init 0755 0 0\n'; \
+	   find $(ROOTFS_DIR) -mindepth 1 | while read -r p; do \
+	       if [ -d "$$p" ]; then \
+	           printf 'dir %s 0755 0 0\n' "$${p#$(ROOTFS_DIR)}"; \
+	       else \
+	           printf 'file %s %s 0644 0 0\n' "$${p#$(ROOTFS_DIR)}" "$$p"; \
+	       fi; \
+	   done; } > build/filelist.txt
 	$(GEN_CPIO) build/filelist.txt > $@
 	@rm -f build/filelist.txt
 

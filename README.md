@@ -78,6 +78,38 @@ python3 tools/linux_shell_test.py --timeout 600
 (no OpenSBI), `HZ=100`, initramfs embedded uncompressed, forced cmdline
 `console=ttyS0,115200 earlycon=uart8250,mmio,0x10000000`.
 
+## The shell
+
+`/init` is a single static binary (no libc, raw syscalls) providing a
+built-in shell plus a small demo filesystem packed into the initramfs
+(`/etc`, `/home/user`, `/var/log`, `/tmp`; `/proc` is mounted at boot).
+
+| Command | Purpose |
+|---|---|
+| `echo [args...]` | print arguments (`-n` supported) |
+| `pwd` | print working directory |
+| `cd [dir]` | change directory (no arg → `/`) |
+| `ls [-a] [path...]` | list directory, sorted, `/` on dirs |
+| `cat file...` | print file contents |
+| `head [-n N] file...` | first N lines (default 10) |
+| `tail [-n N] file...` | last N lines (default 10, seeks from EOF) |
+| `grep [-i] [-n] pat file...` | fixed-string search (not a regex) |
+| `find [path...] [-name pat]` | recursive list (`*`/`?` globs) |
+| `wc file...` | lines, words, bytes |
+| `whoami` | user name (via `getuid`) |
+| `mkdir dir...` | create directories |
+| `rm [-r] path...` | remove files/dirs (`-r` recursive) |
+| `cp src dst` | copy a file |
+| `mv old new` | rename/move |
+| `touch file...` | create empty files |
+| `uname` / `info` | kernel info / memory & uptime |
+| `amo` | AMO + LR/SC self-test (6 checks) |
+| `help` / `exit` | command list / halt the simulation |
+
+The shell splits on spaces; there is no quoting, pipes, or globbing.
+Whole-file commands (`grep`, `tail`) handle up to 256 KB; `tail` seeks
+from the end of file so it works on larger files too.
+
 ## Layout
 
 ```
@@ -85,7 +117,7 @@ rtl/            CPU + SoC Verilog (cpu.v, soc.v, clint.v, plic.v, uart16550.v, p
 sim/            Verilator top-level (UART stdin/stdout, SIMCTL exit, watchdog)
 test/           bare-metal CPU test (cpu_test.c, start.S, linker script)
 board/          mysoft_defconfig, mysoft.dts
-sw/initramfs/   /init shell (uname/info/amo/help/exit) + gen_init_cpio
+sw/initramfs/   /init shell (20 commands) + rootfs/ demo tree + gen_init_cpio
 tools/          linux_shell_test.py (event-driven boot/shell driver)
 software/       Linux 6.18.70 + cross toolchain
 build/          outputs (Image, soc.dtb, initramfs.cpio, cpu_test.bin)

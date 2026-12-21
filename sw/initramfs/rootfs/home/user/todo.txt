@@ -1,0 +1,7 @@
+TODO items
+==========
+TODO 1: write a VCD waveform dumper
+TODO 2: boot with an initramfs on tmpfs
+TODO 3: add a block device driver
+DONE:  fix interrupt-on-branch control flow bug
+DONE:  boot Linux 6.18.70

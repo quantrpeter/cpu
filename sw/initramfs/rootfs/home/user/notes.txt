@@ -1,0 +1,8 @@
+MySoft CPU notes
+================
+2026-12-20  Fixed the trap mepc bug: interrupts landing on jal/jalr
+            used to drop the jump (mepc was pc+4 instead of target).
+2026-12-21  AMO/LR/SC tests pass 6/6 under Linux.
+TODO: add a second UART for a second console.
+TODO: measure cycles-per-instruction.
+NOTE: the core is RV32IMA -- no compressed extension, no FPU.

@@ -32,7 +32,17 @@ def main():
     ap.add_argument("--timeout", type=int, default=1500,
                     help="overall wall-clock deadline (s)")
     ap.add_argument("--max-cycles", default="3000000000")
-    ap.add_argument("--cmds", default="uname,info,amo,help,exit")
+    ap.add_argument("--cmds",
+                    default=("uname,info,amo,pwd,ls /,cd /home/user,ls,"
+                             "cat notes.txt,"
+                             "grep -n TODO todo.txt,"
+                             "tail -n 5 /var/log/system.log,"
+                             "head -n 4 /etc/passwd,whoami,"
+                             "echo hello from mysoft,wc notes.txt,"
+                             "find /home,mkdir /tmp/demo,touch /tmp/demo/a.txt,"
+                             "cp /etc/hostname /tmp/demo/a.txt,"
+                             "mv /tmp/demo/a.txt /tmp/demo/b.txt,"
+                             "rm -r /tmp/demo,ls /tmp,help,exit"))
     args = ap.parse_args()
 
     commands = [c for c in args.cmds.split(",") if c]

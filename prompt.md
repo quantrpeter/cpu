@@ -141,3 +141,40 @@ not work, the prompt.md only has my messages but no ai responses
 ## Assistant
 
 Rewrote `prompt.md` as a full transcript that records both the user prompts and the AI responses — this file.
+
+---
+
+## User
+
+add all basic command, such as cd, ls, find, grep, cat, tail, whoami, etc
+
+git push all files when you are done, commit msg 'added commands'
+
+## Assistant
+
+Expanded the `/init` shell from a handful of builtins into a full command set. **All commands are builtins** implemented with raw syscalls (no libc, no other binaries in the image — there is no `/bin`, and the initramfs is the whole filesystem).
+
+### New commands
+
+File: `echo pwd cd ls cat head tail grep find wc whoami mkdir rm cp mv touch`, plus the existing `uname info amo help exit`. Details worth noting:
+
+- `ls` — `getdents64`, entries sorted alphabetically (insertion sort), directories get a trailing `/`, `-a` shows dotfiles.
+- `grep` — fixed-string search (not regex), with `-i` (ignore case) and `-n` (line numbers).
+- `find` — recursive walk with `-name` glob matching (`*` and `?` supported).
+- `head`/`tail` — `-n N` (default 10); `tail` seeks from EOF and reads the last chunk.
+- `rm` — `-r` for recursive directory removal (`unlinkat` + `AT_REMOVEDIR`).
+- `cp`/`mv`/`touch`/`mkdir` — plain `openat`/`read`/`write`/`renameat2`/`unlinkat`/`mkdirat`.
+- Whole-file commands cap at 256 KB (static BSS buffers — no heap needed).
+- `/proc` is mounted at init start so `ls /` shows it.
+
+A demo rootfs (`sw/initramfs/rootfs/`: `etc/`, `home/user/`, `var/log/system.log`, `README.txt`) is packed into the initramfs by the Makefile so the commands have something real to work on.
+
+### Two real bugs found and fixed during verification
+
+1. **`unknown: <every command>`** — the first version dispatched through a `struct {name, fn} cmds[]` table. The binary is a static PIE, and this kernel's `binfmt_elf` does **not apply `R_RISCV_RELATIVE` relocations** (confirmed: `readelf -r` showed 40 relocations exactly matching the 20-entry table in `.data.rel.ro`, and no relocation code in `fs/binfmt_elf.c`). The stored pointers kept link-time values and dereferenced to garbage (reads of unmapped addresses return 0 on this SoC, so it failed silently). Fix: dispatch is now a plain if/else chain of `strcmp` against string literals — literals are PC-relative, need no relocations, and work at any load bias. Result: `RELASZ=0`, fully position-independent.
+
+2. **`mv` returned Error 38 (ENOSYS)** — I used `renameat` (nr 38), but on this kernel it's wrapped in `#ifdef __ARCH_WANT_RENAMEAT`, which RISC-V does not define, so the syscall isn't wired. Fix: use `renameat2` (nr 276, unconditional) with `flags=0` — same signature with two extra dirfds.
+
+### Verification
+
+Full Verilator boot with all 23 test commands: `ls /` sorted with `/` suffixes, `grep -n` line numbers, `tail -n 5` of the log, `find /home` paths, `mkdir/touch/cp/mv/rm -r` all applied correctly, `whoami` → root, `wc` counts, AMO self-test 6/6, `exit` → rc=0. Zero `unknown:`/errors in the transcript. Then committed and pushed as "added commands".

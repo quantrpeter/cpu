@@ -1,0 +1,23 @@
+[    0.000000] Linux version 6.18.70 (riscv32-linux-musl-gcc 11.2.1) #1
+[    0.000000] Machine model: mysoft,rv32ima-soc
+[    0.000000] earlycon: uart8250 at MMIO 0x10000000
+[    0.010000] Zone ranges: Normal [mem 0x80000000-0x81ffffff]
+[    0.020000] SLUB: HWalign=64, Order=0-1, CPUs=1
+[    0.030000] clint: clint@2000000: timer running at 62500 Hz
+[    0.040000] riscv-plic: plic@c000000: mapped 32 interrupts
+[    0.050000] Serial: 8250/16550 driver, 1 ports
+[    0.060000] ttyS0 at MMIO 0x10000000 (irq = 10) is a 16550A
+[    0.070000] VFS: Mounted root (initramfs) on type tmpfs.
+[    0.080000] Run /init as init process
+[    0.090000] mysoft shell ready
+[    0.100000] amo selftest: 6/6 passed
+[    0.110000] scheduler: HZ=100 tick enabled
+[    0.120000] WARNING: none -- clean boot
+[    0.130000] entropy: good
+[    0.140000] system.log: this file is a demo fixture for tail/grep
+[    0.150000] TODO: rotate logs
+[    0.160000] heartbeat ok
+[    0.170000] heartbeat ok
+[    0.180000] heartbeat ok
+[    0.190000] uptime checkpoint 1s
+[    0.200000] all services nominal
